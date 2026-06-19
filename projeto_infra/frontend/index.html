@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Usuários - Infraestrutura Moderna</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 40px auto; 
+            max-width: 600px;
+            background-color: #eef2f3; 
+            color: #333;
+        }
+        .container {
+            background: white; 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h2 { border-bottom: 2px solid #007bff; padding-bottom: 8px; color: #007bff; }
+        form { margin-bottom: 30px; }
+        label { font-weight: bold; display: block; margin-top: 10px; }
+        input { 
+            width: 100%; 
+            padding: 10px; 
+            margin: 5px 0 15px 0; 
+            display: inline-block; 
+            border: 1px solid #ccc; 
+            border-radius: 5px; 
+            box-sizing: border-box;
+        }
+        button { 
+            width: 100%;
+            padding: 12px; 
+            background-color: #007bff; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            font-size: 16px;
+            font-weight: bold;
+        }
+        button:hover { background-color: #0056b3; }
+        ul { list-style-type: none; padding: 0; }
+        li { 
+            background: #f8f9fa; 
+            margin: 8px 0; 
+            padding: 12px; 
+            border-left: 5px solid #28a745; 
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>📋 Cadastro de Usuários</h2>
+        <form id="userForm">
+            <label for="nome">Nome Completo:</label>
+            <input type="text" id="nome" placeholder="Ex: João Silva" required>
+            
+            <label for="email">E-mail:</label>
+            <input type="email" id="email" placeholder="Ex: joao@email.com" required>
+            
+            <button type="submit">Enviar Dados</button>
+        </form>
+
+        <h2>👥 Usuários Cadastrados</h2>
+        <ul id="userList"></ul>
+    </div>
+
+    <script>
+        // O Nginx faz o proxy de '/api/users' para 'http://backend:8000/users'
+        const API_URL = '/api/users';
+
+        // Função para buscar e listar os usuários (GET)
+        async function carregarUsuarios() {
+            try {
+                const res = await fetch(API_URL);
+                if (!res.ok) throw new Error('Erro ao buscar dados da API');
+                
+                const users = await res.json();
+                const list = document.getElementById('userList');
+                list.innerHTML = '';
+                
+                if(users.length === 0) {
+                    list.innerHTML = '<li>Nenhum usuário cadastrado ainda.</li>';
+                    return;
+                }
+
+                users.forEach(u => {
+                    list.innerHTML += `<li><strong>ID ${u.id}:</strong> ${u.nome} — <em>${u.email}</em></li>`;
+                });
+            } catch (err) {
+                document.getElementById('userList').innerHTML = `<li style="border-left-color: #dc3545; color: #dc3545;">${err.message}</li>`;
+            }
+        }
+
+        // Função para cadastrar um novo usuário (POST)
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nome = document.getElementById('nome').value;
+            const email = document.getElementById('email').value;
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome, email })
+                });
+
+                if (res.status === 201) {
+                    document.getElementById('nome').value = '';
+                    document.getElementById('email').value = '';
+                    carregarUsuarios(); // Atualiza a lista na tela
+                } else {
+                    alert('Erro ao salvar usuário no banco de dados.');
+                }
+            } catch (err) {
+                alert('Erro de comunicação com o servidor.');
+            }
+        });
+
+        // Executa ao carregar a página
+        carregarUsuarios();
+    </script>
+</body>
+</html>
